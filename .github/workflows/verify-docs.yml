@@ -1,0 +1,46 @@
+name: Render Markdown Buddy
+on:
+  push:
+    paths: ['submission_source.zip', '.github/workflows/verify-docs.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract the documentation project
+        run: |
+          python -m zipfile -e submission_source.zip _source
+          cp -r _source/Assignment_1/. ./
+          cp _source/setup_packages.R ./
+          cp _source/Appendix_AI_Prompts.md ./
+          cp _source/VALIDATION.md ./
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::rmarkdown
+            any::knitr
+      - name: Validate the script and knit the R Markdown
+        run: |
+          Rscript -e 'source("sales_summary.R"); x <- summarise_sales(read.csv("data/synthetic_sales.csv")); stopifnot(sum(x$Revenue) == 398); rmarkdown::render("script_documentation.Rmd", quiet=TRUE); capture.output(sessionInfo(), file="session_info.txt")'
+      - name: Publish the rendered project and execution evidence
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md README_outline.md Reflection.md script_documentation.Rmd sales_summary.R LICENSE data/synthetic_sales.csv script_documentation.html session_info.txt setup_packages.R Appendix_AI_Prompts.md VALIDATION.md
+          git commit -m 'Publish documented R project and successful knitted output' || true
+          git push
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Markdown-Buddy-rendered-documentation
+          path: |
+            script_documentation.html
+            session_info.txt
