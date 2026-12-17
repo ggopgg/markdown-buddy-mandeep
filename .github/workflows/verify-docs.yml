@@ -1,7 +1,7 @@
-name: Render Markdown Buddy
+name: Render Mandeep documentation
 on:
   push:
-    paths: ['submission_source.zip', '.github/workflows/verify-docs.yml']
+    paths: ['.github/workflows/verify-docs.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,14 +10,23 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Extract the documentation project
+      - name: Receive the corrected verified project
         run: |
-          curl --retry 3 -fL https://github.com/ggopgg/TechnicalAnalysis/raw/refs/heads/main/Harpreet_Singh_BDA400_Assignments_1-6.zip -o verified_final.zip
+          curl --retry 3 -fL https://github.com/ggopgg/TechnicalAnalysis/raw/refs/heads/main/Mandeep_BDA400_Assignments_1-6.zip -o verified_final.zip
           python -m zipfile -e verified_final.zip _final
-          cp -r _final/Harpreet_Singh_BDA400_Assignments_1-6/Assignment_1/. ./
-          cp _final/Harpreet_Singh_BDA400_Assignments_1-6/setup_packages.R ./
-          cp _final/Harpreet_Singh_BDA400_Assignments_1-6/Appendix_AI_Prompts.md ./
-          cp _final/Harpreet_Singh_BDA400_Assignments_1-6/VALIDATION.md ./
+          cp -r _final/Mandeep_BDA400_Assignments_1-6/Assignment_1/. ./
+          cp _final/Mandeep_BDA400_Assignments_1-6/setup_packages.R ./
+          cp _final/Mandeep_BDA400_Assignments_1-6/Appendix_AI_Prompts.md ./
+          cp _final/Mandeep_BDA400_Assignments_1-6/VALIDATION.md ./
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          expected={p.relative_to('_final/Mandeep_BDA400_Assignments_1-6/Assignment_1').as_posix() for p in Path('_final/Mandeep_BDA400_Assignments_1-6/Assignment_1').rglob('*') if p.is_file()}
+          expected.update(['setup_packages.R','Appendix_AI_Prompts.md','VALIDATION.md','session_info.txt'])
+          for name in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              if name and name not in expected and not name.startswith('.github/'):
+                  subprocess.run(['git','rm','--ignore-unmatch','--',name],check=True)
+          PY
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: release
@@ -28,10 +37,20 @@ jobs:
           packages: |
             any::rmarkdown
             any::knitr
-      - name: Validate the script and knit the R Markdown
-        run: |
-          Rscript -e 'source("sales_summary.R"); x <- summarise_sales(read.csv("data/synthetic_sales.csv")); stopifnot(sum(x$Revenue) == 398); rmarkdown::render("script_documentation.Rmd", quiet=TRUE); capture.output(sessionInfo(), file="session_info.txt")'
-      - name: Publish the rendered project and execution evidence
+      - name: Validate and knit the corrected documentation
+        run: Rscript -e 'source("sales_summary.R"); stopifnot(sum(summarise_sales(read.csv("data/synthetic_sales.csv"))$Revenue)==398); rmarkdown::render("script_documentation.Rmd", quiet=TRUE); capture.output(sessionInfo(),file="session_info.txt")'
+      - name: Publish the corrected project
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Mandeep_BDA400_A01.docx Mandeep_BDA400_A01.pdf README.md README_outline.md Reflection.md script_documentation.Rmd script_documentation.html sales_summary.R LICENSE data/synthetic_sales.csv session_info.txt setup_packages.R Appendix_AI_Prompts.md VALIDATION.md
+          git commit -m 'Use Mandeep as the student name throughout the documentation'
+          git pull --rebase
+          git push
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Mandeep-rendered-documentation
+          path: |
+            script_documentation.html
+            session_info.txt
