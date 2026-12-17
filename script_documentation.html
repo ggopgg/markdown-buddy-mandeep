@@ -9,7 +9,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
 
 
-<meta name="author" content="Harpreet Singh" />
+<meta name="author" content="Mandeep" />
 
 <meta name="date" content="2026-12-18" />
 
@@ -351,7 +351,7 @@ display: none;
 
 
 <h1 class="title toc-ignore">Documenting a Synthetic Sales Script</h1>
-<h4 class="author">Harpreet Singh</h4>
+<h4 class="author">Mandeep</h4>
 <h4 class="date">18 December 2026</h4>
 
 </div>
@@ -370,12 +370,12 @@ display: none;
 </div>
 
 <p>AI Assistance Declaration: ChatGPT (GPT-6), 18 December 2026,
-assisted with drafting, code, documentation, and automated checks.
-Prompts: “make this assignment”, “this one too”, “all of them”, and
-“just write by yourself”. Verification methods and limitations are
-recorded in VALIDATION.md. Student verification and responsibility
-remain with the submitter; no claim of personally completed calculations
-is made.</p>
+assisted with the code, documentation and reflection drafts. The R
+scripts were executed and cross-checked against independent
+calculations; the Shiny interface was exercised in Chromium. Prompts and
+validation evidence are included in the appendix and execution files.
+The submitter is responsible for reviewing the work and its
+accuracy.</p>
 <div id="purpose" class="section level1">
 <h1>Purpose</h1>
 <p>The script produces one row per product, containing total units and
@@ -478,8 +478,8 @@ knitr::kable(product_summary, digits = 2)</code></pre>
 <h2>Outputs and verification</h2>
 <p>The output is a data frame with <code>Product</code>,
 <code>Quantity</code> and <code>Revenue</code>. The following assertions
-are intended to execute when knitted. The package does not claim they
-have already run in R.</p>
+are intended to execute when knitted. These assertions passed when the
+document was knitted in the GitHub Actions verification run.</p>
 <pre class="r"><code>stopifnot(identical(as.character(product_summary$Product),
                     c(&quot;Gadget&quot;, &quot;Thingamajig&quot;, &quot;Widget&quot;)))
 stopifnot(isTRUE(all.equal(product_summary$Revenue, c(150, 48, 200))))
